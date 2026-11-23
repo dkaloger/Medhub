@@ -21,6 +21,24 @@ function adcValue(text: string | undefined): number | null {
   return value >= ADC_MIN && value <= ADC_MAX ? value : null;
 }
 
+/**
+ * Plain-language reading of a firmware status line, for the person at the bench.
+ * Returns null for lines that need no explanation.
+ */
+export function explainDeviceMessage(text: string): string | null {
+  const id = /^ERROR_ID\b.*received=(0x[0-9a-f]+)/i.exec(text);
+  if (id) {
+    const got = parseInt(id[1], 16);
+    const why =
+      got === 0x00 || got === 0xff
+        ? 'it is not answering at all, which usually means it has no power or an SPI wire (MISO, SCLK, CS) is loose'
+        : 'it answered with the wrong ID, which usually means a noisy or miswired SPI line';
+    return `The ESP32 cannot talk to the ADS1292R chip: ${why}. The board sends no samples until this is fixed; check the wiring, then press the board's reset (EN) button.`;
+  }
+  if (text.startsWith('ERROR_')) return 'The board reported an error and may not be sending samples; press its reset (EN) button.';
+  return null;
+}
+
 /** Parse one complete line; anything malformed returns null rather than a guessed value. */
 export function parseLine(raw: string): ParsedLine | null {
   const line = raw.trim();

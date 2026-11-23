@@ -1,3 +1,4 @@
+import { explainDeviceMessage } from '../core/protocol';
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SAMPLE_RATE_HZ } from '../core/device';
@@ -129,6 +130,11 @@ export function LiveScreen({
         {snapshot.lastMessage ? (
           <Text style={[styles.status, snapshot.lastMessage.isError ? styles.error : null]}>
             Device said at {new Date(snapshot.lastMessage.at).toLocaleTimeString()}: {snapshot.lastMessage.text}
+            {explainDeviceMessage(snapshot.lastMessage.text) ? `\n${explainDeviceMessage(snapshot.lastMessage.text)}` : ''}
+          </Text>
+        ) : snapshot.connection === 'connected' && snapshot.samplesReceived === 0 && snapshot.sinceConnectS >= 5 ? (
+          <Text style={[styles.status, styles.warn]}>
+            Connected, but the board is sending nothing. Press its reset (EN) button: if it has a fault it reports it as it starts up.
           </Text>
         ) : null}
         {pausedAt !== null ? <Text style={styles.status}>Paused — drag a trace to look back up to 10 minutes.</Text> : null}

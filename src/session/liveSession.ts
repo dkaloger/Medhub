@@ -38,6 +38,8 @@ export interface SessionSnapshot {
   sourceLabel: string | null;
   simulated: boolean;
   samplesReceived: number;
+  /** Whole seconds since the current connection came up; 0 when not connected. */
+  sinceConnectS: number;
   measuredRate: number | null;
   gaps: number;
   heart: RateEstimate;
@@ -63,6 +65,7 @@ const INITIAL: SessionSnapshot = {
   sourceLabel: null,
   simulated: false,
   samplesReceived: 0,
+  sinceConnectS: 0,
   measuredRate: null,
   gaps: 0,
   heart: NO_RATE,
@@ -90,6 +93,7 @@ export class LiveSession {
   private readonly listeners = new Set<() => void>();
   private lastTickSamples = 0;
   private ticks = 0;
+  private connectedAt: number | null = null;
   private ecgFilter: { filter: EcgFilterId; notch: NotchId } = { filter: 'monitor', notch: 'off' };
   private respFilter: RespFilterId = 'lowpass2';
 
@@ -194,7 +198,8 @@ export class LiveSession {
         break;
       case 'state':
         this.acquisition.note(event.detail);
-        this.update({ connection: event.state, detail: event.detail });
+        this.connectedAt = event.state === 'connected' ? Date.now() : null;
+        this.update({ sinceConnectS: 0, connection: event.state, detail: event.detail });
         break;
       case 'message':
         this.acquisition.note(`Device: ${event.text}`);
@@ -216,6 +221,7 @@ export class LiveSession {
     void this.clip?.flush();
     this.update({
       samplesReceived: acq.samplesReceived,
+      sinceConnectS: this.connectedAt === null ? 0 : Math.floor((Date.now() - this.connectedAt) / 1000),
       measuredRate: receiving ? acq.measuredRate() : null,
       gaps: acq.gaps.length,
       heart: heartRate(ecg),

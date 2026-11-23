@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LineFramer, parseLine } from '../src/core/protocol';
+import { explainDeviceMessage, LineFramer, parseLine } from '../src/core/protocol';
 
 describe('parseLine', () => {
   it('reads ECG + respiration lines exactly as the firmware sends them', () => {
@@ -50,5 +50,18 @@ describe('LineFramer', () => {
     framer.push(('sync\n'));
     framer.push(('x'.repeat(LineFramer.MAX_LINE_LENGTH + 1)));
     expect(framer.push(('tail of noise\nECG:5\n'))).toEqual(['ECG:5']);
+  });
+});
+
+describe('explainDeviceMessage', () => {
+  it('explains a silent ADS1292R as a power or wiring problem', () => {
+    expect(explainDeviceMessage('ERROR_ID expected=0x73 received=0x0')).toMatch(/not answering.*power.*SPI/);
+    expect(explainDeviceMessage('ERROR_ID expected=0x73 received=0xFF')).toMatch(/not answering/);
+  });
+  it('explains a wrong chip ID as a signal problem', () => {
+    expect(explainDeviceMessage('ERROR_ID expected=0x73 received=0x53')).toMatch(/wrong ID/);
+  });
+  it('leaves ready lines alone', () => {
+    expect(explainDeviceMessage('READY_STREAMING')).toBeNull();
   });
 });
