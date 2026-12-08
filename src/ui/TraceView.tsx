@@ -39,6 +39,8 @@ interface Props {
   /** Virtual ECG paper: fixed mm/s and mm/mV scaling on a 1 mm / 5 mm grid. */
   paper?: PaperSettings | null;
   emptyText?: string;
+  /** When set, draw no trace and show this message instead (e.g. electrodes off). */
+  hiddenText?: string | null;
   /** Redraw interval while live; slow signals don't need a high frame rate. */
   frameMs?: number;
   /** Called while dragging a paused or recorded trace. */
@@ -131,7 +133,8 @@ const Axes = React.memo(function AxesLayer({ width, height, yMin, yMax, xStart, 
 });
 
 export function TraceView(props: Props) {
-  const { series, fs, live, endIndex, windowSeconds, height, color, units, paper, emptyText, onPan, frameMs = FRAME_MS } = props;
+  const { series, fs, live, endIndex, windowSeconds, height, color, units, paper, emptyText, hiddenText, onPan } = props;
+  const frameMs = props.frameMs ?? FRAME_MS;
   const [width, setWidth] = useState(0);
   const clipId = `plot${useId().replace(/[^A-Za-z0-9]/g, '')}`;
   const [, setFrame] = useState(0);
@@ -173,7 +176,7 @@ export function TraceView(props: Props) {
   const end = live ? series.end : endIndex;
   const start = end - count;
   const columns = Math.max(1, Math.floor(plotW));
-  const cols = width > 0 ? decimate(series, start, count, columns, units) : null;
+  const cols = width > 0 && !hiddenText ? decimate(series, start, count, columns, units) : null;
   const hasData = !!cols && cols.min.some(Number.isFinite);
 
   // Y scaling is re-evaluated at most twice a second while live so the trace doesn't jitter.
@@ -241,7 +244,7 @@ export function TraceView(props: Props) {
       ) : null}
       {width > 0 && !hasData ? (
         <View style={[StyleSheet.absoluteFill, styles.empty]} pointerEvents="none">
-          <Text style={styles.emptyText}>{emptyText ?? 'No data'}</Text>
+          <Text style={[styles.emptyText, hiddenText ? styles.hiddenText : null]}>{hiddenText ?? emptyText ?? 'No data'}</Text>
         </View>
       ) : null}
     </View>
@@ -250,5 +253,6 @@ export function TraceView(props: Props) {
 
 const styles = StyleSheet.create({
   empty: { alignItems: 'center', justifyContent: 'center', paddingLeft: MARGIN.left },
-  emptyText: { color: colors.muted, fontSize: 13 },
+  emptyText: { color: colors.muted, fontSize: 13, textAlign: 'center', paddingHorizontal: 16 },
+  hiddenText: { color: colors.danger, fontSize: 14, fontWeight: '600' },
 });

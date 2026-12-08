@@ -50,6 +50,7 @@ export function SignalPanels({
   onPan,
   respEmptyText,
   ecgAlert,
+  hiddenText,
 }: {
   settings: DisplaySettings;
   onChange: (settings: DisplaySettings) => void;
@@ -61,6 +62,8 @@ export function SignalPanels({
   respEmptyText: string;
   /** Shown beside the ECG title, e.g. when the electrodes are off. */
   ecgAlert?: { text: string; color: string } | null;
+  /** Replaces both traces with this message, e.g. while the electrodes are off. */
+  hiddenText?: string | null;
 }) {
   const { height } = useWindowDimensions();
   const ecgHeight = Math.round(Math.min(440, Math.max(200, height * 0.36)));
@@ -98,6 +101,7 @@ export function SignalPanels({
           units={settings.paper ? 'mV' : 'counts'}
           paper={settings.paper ? { speed: settings.speed, gain: settings.gain } : null}
           emptyText="Waiting for ECG samples"
+          hiddenText={hiddenText}
           onPan={onPan}
         />
       </Panel>
@@ -120,6 +124,7 @@ export function SignalPanels({
           color={colors.resp}
           units="counts"
           emptyText={respEmptyText}
+          hiddenText={hiddenText}
           frameMs={100}
           onPan={onPan}
         />

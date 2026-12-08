@@ -108,6 +108,11 @@ export function LiveScreen({
         onPan={pausedAt !== null ? pan : undefined}
         respEmptyText={snapshot.respPresent || !acq ? 'Waiting for respiration samples' : 'No respiration channel in this firmware'}
         ecgAlert={contact.alert ? { text: contact.title, color: contact.color } : null}
+        hiddenText={
+          snapshot.contact === 'off' && pausedAt === null
+            ? 'Electrodes not in contact. Attach them to see the traces; recording continues meanwhile.'
+            : null
+        }
       />
 
       <RhythmPanel analysis={snapshot.analysis} context="live" />
