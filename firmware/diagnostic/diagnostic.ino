@@ -2,13 +2,14 @@
 // Prints a report over USB serial (115200) at start-up and every 15 s.
 //
 // Wiring (ADS1292R breakout -> ESP32):
-//   SCK P18, MISO P19, MOSI P23, CS P33, DRDY P27, START P25, PWDN/RESET P26, VDD 5V, GND GND
+//   SCK P18, MISO P19, MOSI P4, CS P33, DRDY P27, START P25, PWDN/RESET P14, VDD 5V, GND GND
+//   (MOSI and PWDN moved off P23 and P26, whose connections on this ESP32 board are broken.)
 
 #include <SPI.h>
 #include "driver/gpio.h"
 
-const int PIN_SCK = 18, PIN_MISO = 19, PIN_MOSI = 23, PIN_CS = 33;
-const int PIN_DRDY = 27, PIN_START = 25, PIN_PWDN = 26;
+const int PIN_SCK = 18, PIN_MISO = 19, PIN_MOSI = 4, PIN_CS = 33;
+const int PIN_DRDY = 27, PIN_START = 25, PIN_PWDN = 14;
 const uint8_t EXPECTED_ID = 0x73;
 
 // ADS1292R opcodes
