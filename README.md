@@ -67,6 +67,8 @@ android/app/src/main/java/com/medhub/link/   Native module, Android (Kotlin)
 macos/MedhubNative/                          Native module, macOS (Objective-C++)
 windows/Medhub/MedhubNative.h                Native module, Windows (C++/WinRT)
 docs/ble-protocol.md                         What BLE firmware has to send
+firmware/medhub/                             ESP32 firmware: ADS1292R over USB and Bluetooth
+firmware/diagnostic/, pinfinder/, holdtest/  Wiring test firmware for the bench board
 tests/                                       Vitest suites (DSP checked against SciPy)
 ```
 
@@ -128,8 +130,27 @@ npm run windows
 
 - **USB:** plug in the ESP32 and choose **Connect…**. Known ESP32 USB bridges are listed
   first: CP210x, CH340/CH9102, FTDI, and native ESP32 USB.
-- **Bluetooth LE:** the firmware must implement [docs/ble-protocol.md](docs/ble-protocol.md).
-  The current firmware only streams over USB.
+- **Bluetooth LE:** the board advertises as **Medhub-ECG** (Nordic UART Service, see
+  [docs/ble-protocol.md](docs/ble-protocol.md)). USB and Bluetooth stream at the same time.
+
+## Firmware
+
+`firmware/medhub/` streams ADS1292R ECG (CH2, gain 4) and respiration (CH1) at 250 samples/s,
+with a 2.42 V reference, over USB serial (115200 baud) and Bluetooth LE. It needs the ESP32
+Arduino core 4.x and [arduino-cli](https://arduino.github.io/arduino-cli/):
+
+```bash
+arduino-cli compile --fqbn esp32:esp32:esp32 firmware/medhub
+arduino-cli upload --fqbn esp32:esp32:esp32 -p /dev/cu.usbserial-0001 firmware/medhub
+```
+
+Wiring (ADS1292R breakout → ESP32): SCK P18, MISO P19, MOSI **P4**, CS P33, DRDY P27,
+START P25, PWDN/RESET **P14**, VDD 5V, GND GND. MOSI and PWDN avoid P23 and P26, which are
+broken on the bench board. The chip is started by command, so the START pin is optional.
+
+If the chip does not answer, `firmware/diagnostic/` checks every line and reports what fails.
+`firmware/pinfinder/` holds each ESP32 pin at (pin number ÷ 10) volts, so a multimeter
+shows which pin any point connects to.
 - **Simulated signal:** **Connect… → Use simulated signal** runs the UI without hardware.
   Simulated sessions are labelled and saved with a `simulated_` prefix.
 
