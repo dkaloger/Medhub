@@ -151,8 +151,19 @@ void report() {
   digitalWrite(PIN_START, LOW);
   detachInterrupt(digitalPinToInterrupt(PIN_DRDY));
   command(CMD_SDATAC);
+  Serial.printf("  DRDY pulses using the START pin: %lu\n", (unsigned long)drdyFalls);
+
+  // Same again, started by the START command instead of the START pin.
+  command(CMD_RDATAC);
+  drdyFalls = 0;
+  attachInterrupt(digitalPinToInterrupt(PIN_DRDY), onDrdy, FALLING);
+  command(CMD_START);
+  delay(1000);
+  command(CMD_STOP);
+  detachInterrupt(digitalPinToInterrupt(PIN_DRDY));
+  command(CMD_SDATAC);
+  Serial.printf("  DRDY pulses using the START command: %lu\n", (unsigned long)drdyFalls);
   SPI.endTransaction();
-  Serial.printf("  DRDY pulses: %lu\n", (unsigned long)drdyFalls);
 
   Serial.printf("RESULT: %s\n", ok ? "ADS1292R ANSWERS" : "ADS1292R DOES NOT ANSWER");
   Serial.println("DIAG_END ====================================================");
